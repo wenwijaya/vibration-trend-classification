@@ -317,6 +317,24 @@ def _classify(times, values):
                     t_star = (base2 - inter) / slope
                     if onset - 21 <= t_star < onset and t_star >= at[0]:
                         onset = t_star
+        if label == "step_stable":
+            # A step can arrive as a fast ramp: the first clearly
+            # elevated reading is then still mid-transition, so the
+            # bracket midpoint predates the departure.  When the
+            # rising edge crosses the midpoint between the pre-change
+            # baseline and the post-change level shortly after the
+            # bracket onset, place the onset at that crossing.
+            mid = (base2 + end) / 2.0
+            cross = None
+            for i in range(1, len(at)):
+                if at[i] <= onset:
+                    continue
+                if av[i - 1] < mid <= av[i]:
+                    frac = (mid - av[i - 1]) / (av[i] - av[i - 1])
+                    cross = at[i - 1] + frac * (at[i] - at[i - 1])
+                    break
+            if cross is not None and onset < cross <= onset + 2.0:
+                onset = cross
         return label, round(onset, 4)
 
     # No window run confirmed a change.  A short, sharp run of elevated
